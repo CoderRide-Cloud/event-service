@@ -1,9 +1,11 @@
 package com.codingclub.event.service;
 
+import com.codingclub.common.event.EventCreatedEvent;
 import com.codingclub.common.exception.ResourceNotFoundException;
 import com.codingclub.event.model.Event;
 import com.codingclub.event.repository.EventRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,6 +15,9 @@ public class EventService {
 
     @Autowired
     private EventRepository eventRepository;
+    
+    @Autowired
+    private KafkaTemplate<String, EventCreatedEvent> kafkaTemplate;
 
     public List<Event> getAllEvents() {
         return eventRepository.findAll();
@@ -33,7 +38,19 @@ public class EventService {
 
     public Event createEvent(Long createdBy, Event event) {
         event.setCreatedBy(createdBy);
-        return eventRepository.save(event);
+        Event savedEvent = eventRepository.save(event);
+        
+        // Publish event to Kafka
+        EventCreatedEvent message = EventCreatedEvent.builder()
+                .eventId(savedEvent.getId())
+                .title(savedEvent.getTitle())
+                .createdBy(savedEvent.getCreatedBy())
+                .eventDate(savedEvent.getEventDate())
+                .build();
+                
+        kafkaTemplate.send("event-created-topic", String.valueOf(savedEvent.getId()), message);
+        
+        return savedEvent;
     }
 
     public Event updateEvent(Long id, Event updatedData) {
@@ -53,5 +70,11 @@ public class EventService {
 
     public void deleteEvent(Long id) {
         eventRepository.deleteById(id);
+    }
+
+    public Event setFeatured(Long id, Boolean isFeatured) {
+        Event event = getEventById(id);
+        event.setIsFeatured(isFeatured);
+        return eventRepository.save(event);
     }
 }

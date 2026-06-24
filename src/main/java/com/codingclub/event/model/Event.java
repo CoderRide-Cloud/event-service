@@ -1,5 +1,6 @@
 package com.codingclub.event.model;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -22,6 +23,7 @@ public class Event {
     private String description;
 
     @Column(name = "event_date")
+    @JsonAlias({"startDate", "eventDate"})
     private LocalDateTime eventDate;
 
     private String location;
